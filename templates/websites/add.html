@@ -1,0 +1,648 @@
+{% extends 'base.html' %}
+
+{% block title %}添加网站 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-plus me-2"></i>添加网站
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'website_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="glass-card p-5">
+            <!-- 标签页 -->
+            <ul class="nav nav-pills nav-fill mb-4" id="addWebsiteTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active btn-glass" id="single-tab" data-bs-toggle="pill" data-bs-target="#single" type="button" role="tab">
+                        <i class="fas fa-plus me-2"></i>单个添加
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link btn-glass" id="batch-tab" data-bs-toggle="pill" data-bs-target="#batch" type="button" role="tab">
+                        <i class="fas fa-list me-2"></i>批量添加
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="addWebsiteTabContent">
+                <!-- 单个添加 -->
+                <div class="tab-pane fade show active" id="single" role="tabpanel">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-globe text-white" style="font-size: 3rem;"></i>
+                        <h3 class="text-white mt-3">添加新网站</h3>
+                        <p class="text-white-soft">请填写网站信息以开始监测</p>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label for="{{ form.name.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-tag me-2"></i>{{ form.name.label }}
+                    </label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.name.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.url.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-link me-2"></i>{{ form.url.label }}
+                    </label>
+                    {{ form.url }}
+                    {% if form.url.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.url.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>请输入完整的网站地址，如：https://example.com
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="form-check">
+                        {{ form.cross_domain }}
+                        <label class="form-check-label text-white" for="{{ form.cross_domain.id_for_label }}">
+                            {{ form.cross_domain.label }}
+                        </label>
+                    </div>
+                    {% if form.cross_domain.help_text %}
+                        <div class="form-text text-white-soft">
+                            <i class="fas fa-question-circle me-1"></i>{{ form.cross_domain.help_text }}
+                        </div>
+                    {% endif %}
+                    {% if form.cross_domain.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.cross_domain.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 提示信息 -->
+                <div class="alert alert-glass mb-4">
+                    <h6 class="text-white mb-2">
+                        <i class="fas fa-lightbulb me-2"></i>温馨提示
+                    </h6>
+                    <ul class="text-white-soft mb-0">
+                        <li>网站地址必须以 http:// 或 https:// 开头</li>
+                        <li>开启跨域爬取将爬取所有外部链接，可能需要更长时间</li>
+                        <li>建议先使用同域爬取，避免过度消耗资源</li>
+                        <li>添加后可以立即开始扫描任务</li>
+                    </ul>
+                </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'website_list' %}" class="btn btn-glass me-md-2">
+                                <i class="fas fa-times me-1"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary-glass">
+                                <i class="fas fa-save me-1"></i>保存网站
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 批量添加 -->
+                <div class="tab-pane fade" id="batch" role="tabpanel">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-list text-white" style="font-size: 3rem;"></i>
+                        <h3 class="text-white mt-3">批量添加网站</h3>
+                        <p class="text-white-soft">一次性添加多个网站，每行一个</p>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label for="batch_urls" class="form-label text-white mb-3">
+                                <i class="fas fa-list me-2"></i>网站地址列表
+                            </label>
+                            
+                            <!-- 智能输入框容器 -->
+                            <div class="smart-textarea-container">
+                                <div class="textarea-header">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-white-soft">
+                                            <i class="fas fa-edit me-1"></i>请输入网站地址，每行一个
+                                        </span>
+                                        <div class="textarea-tools">
+                                            <button type="button" class="btn btn-glass btn-sm" onclick="clearTextarea()">
+                                                <i class="fas fa-eraser me-1"></i>清空
+                                            </button>
+                                            <button type="button" class="btn btn-glass btn-sm" onclick="pasteFromClipboard()">
+                                                <i class="fas fa-paste me-1"></i>粘贴
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="textarea-wrapper">
+                                    <textarea name="batch_urls" id="batch_urls" class="smart-textarea" 
+                                              placeholder="请输入网站地址，每行一个：
+
+https://example1.com
+https://example2.com
+http://example3.com
+
+支持以下格式：
+• https://www.example.com
+• http://example.com  
+• example.com（自动添加http://）
+
+提示：
+• 可以直接粘贴包含多个URL的文本
+• 系统会自动识别和验证URL格式
+• 重复的URL会被自动过滤">
+                                    </textarea>
+                                    
+                                    <!-- 实时统计 -->
+                                    <div class="textarea-stats">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="stats-left">
+                                                <span class="text-white-soft">
+                                                    <i class="fas fa-list-ol me-1"></i>
+                                                    行数: <span id="lineCount">0</span>
+                                                </span>
+                                                <span class="text-white-soft ms-3">
+                                                    <i class="fas fa-check-circle me-1"></i>
+                                                    有效URL: <span id="validUrlCount">0</span>
+                                                </span>
+                                            </div>
+                                            <div class="stats-right">
+                                                <button type="button" class="btn btn-glass btn-sm" onclick="validateUrls()">
+                                                    <i class="fas fa-check me-1"></i>验证URL
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-text text-white-soft mt-3">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <i class="fas fa-info-circle me-1 text-info"></i>
+                                        支持 http:// 和 https:// 协议，系统将自动去重和验证
+                                    </div>
+                                    <div class="col-md-6">
+                                        <i class="fas fa-magic me-1 text-warning"></i>
+                                        已成功识别格式的地址将自动高亮显示
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 批量添加提示 -->
+                        <div class="alert alert-glass mb-4">
+                            <h6 class="text-white mb-2">
+                                <i class="fas fa-lightbulb me-2"></i>批量添加说明
+                            </h6>
+                            <ul class="text-white-soft mb-0">
+                                <li>每行输入一个网站地址</li>
+                                <li>系统将自动识别域名作为网站名称</li>
+                                <li>默认不开启跨域爬取</li>
+                                <li>重复网站将被自动过滤</li>
+                                <li>错误格式的地址将被忽略</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'website_list' %}" class="btn btn-glass me-md-2">
+                                <i class="fas fa-times me-1"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary-glass">
+                                <i class="fas fa-save me-1"></i>批量保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control, .form-control-glass {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        transition: all 0.3s ease;
+    }
+    
+    .form-control::placeholder, .form-control-glass::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .form-control:focus, .form-control-glass:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.4);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .form-check-input {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .form-check-input:checked {
+        background-color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .form-check-input:focus {
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    /* 批量输入框特殊样式 */
+    .smart-textarea-container {
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+    
+    .smart-textarea-container:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        transform: translateY(-2px);
+    }
+    
+    .textarea-header {
+        padding: 15px 20px 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .textarea-tools .btn {
+        margin-left: 8px;
+        padding: 4px 12px;
+        font-size: 12px;
+        border-radius: 15px;
+    }
+    
+    .textarea-wrapper {
+        position: relative;
+    }
+    
+    .smart-textarea {
+        width: 100%;
+        min-height: 300px;
+        max-height: 500px;
+        resize: vertical;
+        border: none;
+        background: transparent;
+        color: white;
+        font-family: 'SF Mono', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
+        font-size: 14px;
+        line-height: 1.8;
+        padding: 20px;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+    
+    .smart-textarea::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+        font-style: italic;
+    }
+    
+    .smart-textarea:focus {
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .textarea-stats {
+        padding: 10px 20px 15px;
+        background: rgba(255, 255, 255, 0.03);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .textarea-stats .btn {
+        padding: 4px 12px;
+        font-size: 12px;
+        border-radius: 12px;
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        .smart-textarea-container {
+            border-radius: 15px;
+        }
+        
+        .textarea-header {
+            padding: 12px 15px 8px;
+        }
+        
+        .textarea-header .d-flex {
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .textarea-tools {
+            align-self: flex-start;
+        }
+        
+        .smart-textarea {
+            padding: 15px;
+            font-size: 13px;
+            min-height: 250px;
+        }
+        
+        .textarea-stats {
+            padding: 8px 15px 12px;
+        }
+        
+        .textarea-stats .d-flex {
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .stats-right {
+            align-self: flex-start;
+        }
+    }
+    
+    /* URL 验证样式 */
+    .url-valid {
+        background-color: rgba(40, 167, 69, 0.2) !important;
+        border-left: 3px solid #28a745;
+    }
+    
+    .url-invalid {
+        background-color: rgba(220, 53, 69, 0.2) !important;
+        border-left: 3px solid #dc3545;
+    }
+    
+    /* 动画效果 */
+    .smart-textarea-container {
+        animation: slideInUp 0.6s ease-out;
+    }
+    
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* 标签页样式 */
+    .nav-pills .nav-link {
+        border-radius: 25px;
+        margin: 0 5px;
+        transition: all 0.3s ease;
+    }
+    
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+    
+    .nav-pills .nav-link:not(.active):hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-1px);
+    }
+    
+    /* 表单动画 */
+    .glass-card {
+        animation: slideInUp 0.6s ease-out;
+    }
+    
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* URL 验证样式 */
+    .is-valid {
+        border-color: #28a745 !important;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25) !important;
+    }
+    
+    .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // 初始化批量输入框
+        initSmartTextarea();
+        
+        // 实时验证URL格式
+        $('#id_url').on('input', function() {
+            const url = $(this).val();
+            const urlPattern = /^https?:\/\/.+/;
+            
+            if (url && !urlPattern.test(url)) {
+                $(this).removeClass('is-valid').addClass('is-invalid');
+            } else if (url) {
+                $(this).removeClass('is-invalid').addClass('is-valid');
+            } else {
+                $(this).removeClass('is-valid is-invalid');
+            }
+        });
+
+        // 自动填充网站名称
+        $('#id_url').on('blur', function() {
+            const url = $(this).val();
+            const nameField = $('#id_name');
+            
+            if (url && !nameField.val()) {
+                try {
+                    const urlObj = new URL(url);
+                    const hostname = urlObj.hostname.replace('www.', '');
+                    nameField.val(hostname);
+                } catch (e) {
+                    // URL格式不正确，忽略错误
+                }
+            }
+        });
+
+        // 表单提交前验证
+        $('form').on('submit', function(e) {
+            const activeTab = $('.nav-link.active').attr('id');
+            
+            if (activeTab === 'batch-tab') {
+                // 批量添加验证
+                const urls = $('#batch_urls').val().trim();
+                if (!urls) {
+                    e.preventDefault();
+                    alert('请输入至少一个网站地址');
+                    return false;
+                }
+                
+                const validUrls = getValidUrls(urls);
+                if (validUrls.length === 0) {
+                    e.preventDefault();
+                    alert('没有发现有效的网站地址，请检查输入格式');
+                    return false;
+                }
+            } else {
+                // 单个添加验证
+                const url = $('#id_url').val();
+                const name = $('#id_name').val();
+                
+                if (!url || !name) {
+                    e.preventDefault();
+                    alert('请填写完整的网站信息');
+                    return false;
+                }
+                
+                const urlPattern = /^https?:\/\/.+/;
+                if (!urlPattern.test(url)) {
+                    e.preventDefault();
+                    alert('请输入正确的网站地址格式');
+                    return false;
+                }
+            }
+        });
+    });
+    
+    // 初始化智能输入框
+    function initSmartTextarea() {
+        const textarea = $('#batch_urls');
+        
+        // 绑定事件
+        textarea.on('input', updateTextareaStats);
+        textarea.on('paste', function() {
+            setTimeout(updateTextareaStats, 100);
+        });
+        
+        // 初始更新
+        updateTextareaStats();
+    }
+    
+    // 更新输入框统计
+    function updateTextareaStats() {
+        const textarea = $('#batch_urls');
+        const content = textarea.val();
+        const lines = content.split('\n').filter(line => line.trim() !== '');
+        const validUrls = getValidUrls(content);
+        
+        $('#lineCount').text(lines.length);
+        $('#validUrlCount').text(validUrls.length);
+        
+        // 更新样式
+        if (validUrls.length > 0) {
+            textarea.removeClass('url-invalid').addClass('url-valid');
+        } else if (lines.length > 0) {
+            textarea.removeClass('url-valid').addClass('url-invalid');
+        } else {
+            textarea.removeClass('url-valid url-invalid');
+        }
+    }
+    
+    // 获取有效的URL
+    function getValidUrls(text) {
+        const lines = text.split('\n');
+        const validUrls = [];
+        const urlPattern = /^https?:\/\/.+\..+/;
+        const domainPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.[a-zA-Z]{2,}$/;
+        
+        lines.forEach(line => {
+            const trimmed = line.trim();
+            if (trimmed) {
+                if (urlPattern.test(trimmed)) {
+                    validUrls.push(trimmed);
+                } else if (domainPattern.test(trimmed)) {
+                    validUrls.push('http://' + trimmed);
+                }
+            }
+        });
+        
+        return validUrls;
+    }
+    
+    // 清空输入框
+    function clearTextarea() {
+        if (confirm('确定要清空所有内容吗？')) {
+            $('#batch_urls').val('').trigger('input');
+        }
+    }
+    
+    // 从剪贴板粘贴
+    async function pasteFromClipboard() {
+        try {
+            const text = await navigator.clipboard.readText();
+            const textarea = $('#batch_urls');
+            const currentValue = textarea.val();
+            const newValue = currentValue ? currentValue + '\n' + text : text;
+            textarea.val(newValue).trigger('input');
+        } catch (err) {
+            // 如果无法访问剪贴板，提示用户手动粘贴
+            alert('无法访问剪贴板，请使用 Ctrl+V 手动粘贴');
+        }
+    }
+    
+    // 验证URL
+    function validateUrls() {
+        const textarea = $('#batch_urls');
+        const content = textarea.val();
+        const lines = content.split('\n');
+        const results = [];
+        
+        lines.forEach((line, index) => {
+            const trimmed = line.trim();
+            if (trimmed) {
+                const validUrls = getValidUrls(trimmed);
+                if (validUrls.length > 0) {
+                    results.push(`✅ 第${index + 1}行: ${trimmed} -> 有效`);
+                } else {
+                    results.push(`❌ 第${index + 1}行: ${trimmed} -> 无效`);
+                }
+            }
+        });
+        
+        if (results.length > 0) {
+            const message = '验证结果：\n\n' + results.slice(0, 10).join('\n');
+            if (results.length > 10) {
+                alert(message + `\n\n...及其他 ${results.length - 10} 项`);
+            } else {
+                alert(message);
+            }
+        } else {
+            alert('没有找到任何内容需要验证');
+        }
+    }
+</script>
+{% endblock %}

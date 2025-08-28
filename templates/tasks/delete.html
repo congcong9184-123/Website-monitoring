@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}删除任务 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-trash me-2"></i>删除任务
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'task_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="glass-card p-5">
+            <div class="text-center mb-4">
+                <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+                <h3 class="text-white mt-3">确认删除任务</h3>
+                <p class="text-white-soft">此操作不可恢复，请谨慎操作</p>
+            </div>
+
+            <!-- 任务信息展示 -->
+            <div class="alert alert-glass mb-4">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-tasks me-2"></i>将要删除的任务
+                </h5>
+                <table class="table table-glass mb-0">
+                    <tr>
+                        <td class="text-white-soft" style="width: 120px;">网站名称:</td>
+                        <td class="text-white">{{ task.website.name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">网站地址:</td>
+                        <td>
+                            <a href="{{ task.website.url }}" target="_blank" class="text-white text-decoration-none">
+                                {{ task.website.url }}
+                                <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">开始时间:</td>
+                        <td class="text-white">{{ task.start_time|date:"Y年m月d日 H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">任务状态:</td>
+                        <td>
+                            {% if task.status == 'completed' %}
+                                <span class="badge bg-success">已完成</span>
+                            {% elif task.status == 'running' %}
+                                <span class="badge bg-primary">进行中</span>
+                            {% elif task.status == 'paused' %}
+                                <span class="badge bg-warning">已暂停</span>
+                            {% elif task.status == 'stopped' %}
+                                <span class="badge bg-secondary">已停止</span>
+                            {% elif task.status == 'error' %}
+                                <span class="badge bg-danger">错误</span>
+                            {% elif task.status == 'cancelled' %}
+                                <span class="badge bg-dark">已取消</span>
+                            {% else %}
+                                <span class="badge bg-info">{{ task.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">扫描进度:</td>
+                        <td class="text-white">{{ task.progress }}% ({{ task.completed_pages }}/{{ task.total_pages }})</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- 警告信息 -->
+            <div class="alert alert-danger mb-4">
+                <h6 class="text-white mb-2">
+                    <i class="fas fa-exclamation-triangle me-2"></i>删除后果
+                </h6>
+                <ul class="text-white mb-0">
+                    <li>任务信息将被永久删除</li>
+                    <li>所有扫描结果将被删除</li>
+                    <li>相关报告文件将被删除</li>
+                    <li>此操作无法撤销</li>
+                </ul>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="glass-card p-3 text-center">
+                        <i class="fas fa-search text-white-soft mb-2" style="font-size: 2rem;"></i>
+                        <h6 class="text-white">扫描结果</h6>
+                        <p class="text-white-soft mb-0">
+                            {{ task.pagescanresult_set.count }} 个页面结果
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="glass-card p-3 text-center">
+                        <i class="fas fa-file-pdf text-white-soft mb-2" style="font-size: 2rem;"></i>
+                        <h6 class="text-white">生成报告</h6>
+                        <p class="text-white-soft mb-0">
+                            {{ task.scanreport_set.count }} 个报告文件
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 确认输入 -->
+            <div class="mb-4">
+                <label for="confirmInput" class="form-label text-white">
+                    <i class="fas fa-keyboard me-2"></i>请输入 "删除" 确认删除任务
+                </label>
+                <input type="text" class="form-control form-control-glass" id="confirmInput" 
+                       placeholder="输入'删除'确认操作" required>
+            </div>
+
+            <form method="post" id="deleteForm" style="display: none;">
+                {% csrf_token %}
+            </form>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{% url 'task_list' %}" class="btn btn-glass me-md-2">
+                    <i class="fas fa-times me-1"></i>取消删除
+                </a>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled>
+                    <i class="fas fa-trash me-1"></i>确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+    }
+
+    .btn-danger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        const confirmText = "删除";
+        const confirmInput = $('#confirmInput');
+        const confirmBtn = $('#confirmDeleteBtn');
+        const deleteForm = $('#deleteForm');
+
+        // 监听输入变化
+        confirmInput.on('input', function() {
+            const inputValue = $(this).val().trim();
+            if (inputValue === confirmText) {
+                confirmBtn.prop('disabled', false);
+                confirmBtn.removeClass('btn-secondary').addClass('btn-danger');
+            } else {
+                confirmBtn.prop('disabled', true);
+                confirmBtn.removeClass('btn-danger').addClass('btn-secondary');
+            }
+        });
+
+        // 确认删除按钮点击事件
+        confirmBtn.on('click', function() {
+            if (confirmInput.val().trim() === confirmText) {
+                if (confirm('最后确认：您确定要删除这个任务吗？\n\n此操作将永久删除该任务及其所有相关数据。')) {
+                    deleteForm.submit();
+                }
+            } else {
+                alert('请正确输入"删除"');
+                confirmInput.focus();
+            }
+        });
+
+        // 回车键提交
+        confirmInput.on('keypress', function(e) {
+            if (e.key === 'Enter' && !confirmBtn.prop('disabled')) {
+                confirmBtn.click();
+            }
+        });
+
+        // 添加页面动画效果
+        $('.glass-card').css({
+            'opacity': '0',
+            'transform': 'scale(0.9)'
+        }).animate({
+            'opacity': '1'
+        }, 600).css('transform', 'scale(1)');
+
+        // 自动聚焦到输入框
+        setTimeout(function() {
+            confirmInput.focus();
+        }, 500);
+    });
+</script>
+{% endblock %}

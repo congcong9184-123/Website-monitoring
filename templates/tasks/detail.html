@@ -1,0 +1,582 @@
+{% extends 'base.html' %}
+
+{% block title %}任务详情 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-eye me-2"></i>任务详情
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'task_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+            
+            {% if task.status == 'running' %}
+                <a href="{% url 'pause_task' task.id %}" class="btn btn-warning">
+                    <i class="fas fa-pause me-1"></i>暂停任务
+                </a>
+                <a href="{% url 'stop_task' task.id %}" class="btn btn-danger" onclick="return confirm('确定要停止这个任务吗？')">
+                    <i class="fas fa-stop me-1"></i>停止任务
+                </a>
+            {% elif task.status == 'paused' %}
+                <a href="{% url 'resume_task' task.id %}" class="btn btn-success">
+                    <i class="fas fa-play me-1"></i>继续任务
+                </a>
+                <a href="{% url 'stop_task' task.id %}" class="btn btn-danger" onclick="return confirm('确定要停止这个任务吗？')">
+                    <i class="fas fa-stop me-1"></i>停止任务
+                </a>
+            {% elif task.status == 'pending' %}
+                <a href="{% url 'cancel_task' task.id %}" class="btn btn-secondary" onclick="return confirm('确定要取消这个任务吗？')">
+                    <i class="fas fa-times me-1"></i>取消任务
+                </a>
+            {% elif task.status == 'completed' %}
+                <a href="{% url 'generate_report' task.id %}" class="btn btn-primary">
+                    <i class="fas fa-file-pdf me-1"></i>生成报告
+                </a>
+                <a href="{% url 'restart_task' task.id %}" class="btn btn-info">
+                    <i class="fas fa-redo me-1"></i>重新开始
+                </a>
+            {% elif task.status in 'error,stopped,cancelled' %}
+                <a href="{% url 'restart_task' task.id %}" class="btn btn-info">
+                    <i class="fas fa-redo me-1"></i>重新开始
+                </a>
+            {% endif %}
+            
+            {% if task.status not in 'running,pending' %}
+                <a href="{% url 'delete_task' task.id %}" class="btn btn-outline-danger">
+                    <i class="fas fa-trash me-1"></i>删除任务
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 任务基本信息 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3">
+                <i class="fas fa-info-circle me-2"></i>任务信息
+            </h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-glass">
+                        <tr>
+                            <td class="text-white-soft">网站名称:</td>
+                            <td class="text-white">{{ task.website.name }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">网站地址:</td>
+                            <td>
+                                <a href="{{ task.website.url }}" target="_blank" class="text-white text-decoration-none">
+                                    {{ task.website.url }}
+                                    <i class="fas fa-external-link-alt ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">爬取模式:</td>
+                            <td class="text-white">
+                                {% if task.website.cross_domain %}
+                                    <span class="badge bg-warning">跨域爬取</span>
+                                {% else %}
+                                    <span class="badge bg-info">同域爬取</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-glass">
+                        <tr>
+                            <td class="text-white-soft">开始时间:</td>
+                            <td class="text-white">{{ task.start_time|date:"Y-m-d H:i:s" }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">结束时间:</td>
+                            <td class="text-white">
+                                {% if task.end_time %}
+                                    {{ task.end_time|date:"Y-m-d H:i:s" }}
+                                {% else %}
+                                    <span class="text-warning">进行中...</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">任务状态:</td>
+                            <td>
+                                {% if task.status == 'completed' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>已完成
+                                    </span>
+                                {% elif task.status == 'running' %}
+                                    <span class="badge bg-primary">
+                                        <i class="fas fa-spinner fa-spin me-1"></i>进行中
+                                    </span>
+                                {% elif task.status == 'error' %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>错误
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-clock me-1"></i>{{ task.status }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 进度信息 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" id="progress-number">{{ task.progress }}</div>
+            <h6 class="text-white mt-2">完成进度 (%)</h6>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" id="total-pages">{{ task.total_pages }}</div>
+            <h6 class="text-white mt-2">总页面数</h6>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" id="completed-pages">{{ task.completed_pages }}</div>
+            <h6 class="text-white mt-2">已扫描</h6>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number">{{ results|length }}</div>
+            <h6 class="text-white mt-2">扫描结果</h6>
+        </div>
+    </div>
+</div>
+
+<!-- 进度条 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h6 class="text-white mb-3">扫描进度</h6>
+            <div class="progress progress-glass" style="height: 25px;">
+                <div class="progress-bar progress-bar-glass" 
+                     id="main-progress-bar"
+                     style="width: {{ task.progress }}%">
+                    <span id="progress-text">{{ task.progress }}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 扫描结果 -->
+<div class="row">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-white mb-0">
+                    <i class="fas fa-search me-2"></i>扫描结果
+                </h5>
+                <div class="d-flex align-items-center gap-3">
+                    <!-- 筛选按钮 -->
+                    <div class="btn-group" role="group">
+                        <a href="?filter=all&per_page={{ per_page }}" class="btn btn-glass btn-sm {% if filter_type == 'all' %}active{% endif %}">
+                            全部 ({{ total_count }})
+                        </a>
+                        <a href="?filter=black_links&per_page={{ per_page }}" class="btn btn-glass btn-sm {% if filter_type == 'black_links' %}active{% endif %}">
+                            黑链 ({{ black_links_count }})
+                        </a>
+                        <a href="?filter=sensitive_words&per_page={{ per_page }}" class="btn btn-glass btn-sm {% if filter_type == 'sensitive_words' %}active{% endif %}">
+                            敏感词 ({{ sensitive_words_count }})
+                        </a>
+                    </div>
+                    
+                    <!-- 风险等级筛选 -->
+                    <div class="btn-group" role="group">
+                        <a href="?filter=high_risk&per_page={{ per_page }}" class="btn btn-danger btn-sm {% if filter_type == 'high_risk' %}active{% endif %}">
+                            高风险 ({{ high_risk_count }})
+                        </a>
+                        <a href="?filter=medium_risk&per_page={{ per_page }}" class="btn btn-warning btn-sm {% if filter_type == 'medium_risk' %}active{% endif %}">
+                            中风险 ({{ medium_risk_count }})
+                        </a>
+                        <a href="?filter=low_risk&per_page={{ per_page }}" class="btn btn-info btn-sm {% if filter_type == 'low_risk' %}active{% endif %}">
+                            低风险 ({{ low_risk_count }})
+                        </a>
+                        <a href="?filter=no_risk&per_page={{ per_page }}" class="btn btn-success btn-sm {% if filter_type == 'no_risk' %}active{% endif %}">
+                            无风险 ({{ no_risk_count }})
+                        </a>
+                    </div>
+                    
+                    <!-- 分页设置 -->
+                    <div class="dropdown">
+                        <button class="btn btn-glass btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            每页 {{ per_page }} 条
+                        </button>
+                        <ul class="dropdown-menu glass-container">
+                            <li><a class="dropdown-item text-white" href="?filter={{ filter_type }}&per_page=10">每页 10 条</a></li>
+                            <li><a class="dropdown-item text-white" href="?filter={{ filter_type }}&per_page=20">每页 20 条</a></li>
+                            <li><a class="dropdown-item text-white" href="?filter={{ filter_type }}&per_page=50">每页 50 条</a></li>
+                            <li><a class="dropdown-item text-white" href="?filter={{ filter_type }}&per_page=100">每页 100 条</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {% if results %}
+                <div class="table-responsive">
+                    <table class="table table-glass table-hover">
+                        <thead>
+                            <tr>
+                                <th>页面地址</th>
+                                <th>页面标题</th>
+                                <th>触发关键词</th>
+                                <th>风险等级</th>
+                                <th>黑链检测</th>
+                                <th>敏感词检测</th>
+                                <th>扫描时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in results %}
+                                <tr class="result-row" 
+                                    data-has-black-links="{% if result.black_links %}true{% else %}false{% endif %}"
+                                    data-has-sensitive-words="{% if result.sensitive_words %}true{% else %}false{% endif %}"
+                                    data-risk-level="{{ result.risk_level }}">
+                                    <td class="text-white">
+                                        <a href="{{ result.url }}" target="_blank" class="text-white text-decoration-none">
+                                            {% if result.url|length > 40 %}
+                                                {{ result.url|slice:":40" }}...
+                                            {% else %}
+                                                {{ result.url }}
+                                            {% endif %}
+                                            <i class="fas fa-external-link-alt ms-1"></i>
+                                        </a>
+                                    </td>
+                                    <td class="text-white-soft">
+                                        {% if result.title|length > 25 %}
+                                            {{ result.title|slice:":25" }}...
+                                        {% else %}
+                                            {{ result.title }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-white-soft">
+                                        {% if result.triggered_keywords %}
+                                            <span class="badge bg-warning text-dark">
+                                                {{ result.triggered_keywords|truncatechars:20 }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ result.get_risk_color }}">
+                                            {% if result.risk_level == 'high' %}
+                                                <i class="fas fa-exclamation-triangle me-1"></i>{{ result.get_risk_display }}
+                                            {% elif result.risk_level == 'medium' %}
+                                                <i class="fas fa-exclamation-circle me-1"></i>{{ result.get_risk_display }}
+                                            {% elif result.risk_level == 'low' %}
+                                                <i class="fas fa-info-circle me-1"></i>{{ result.get_risk_display }}
+                                            {% else %}
+                                                <i class="fas fa-check me-1"></i>{{ result.get_risk_display }}
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if result.black_links %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>发现问题
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>正常
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.sensitive_words %}
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>发现敏感词
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>正常
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-white-soft">{{ result.created_at|date:"m-d H:i" }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-glass btn-sm" 
+                                                onclick="showResultDetail('{{ result.id }}', '{{ result.url|escapejs }}', '{{ result.title|escapejs }}', '{{ result.black_links|escapejs }}', '{{ result.sensitive_words|escapejs }}', '{{ result.triggered_keywords|escapejs }}', '{{ result.get_risk_display }}')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    {% if task.status == 'running' %}
+                        <i class="fas fa-spinner fa-spin text-white-soft" style="font-size: 3rem;"></i>
+                        <h5 class="text-white mt-3">正在扫描中...</h5>
+                        <p class="text-white-soft">扫描结果将实时显示在这里</p>
+                    {% else %}
+                        <i class="fas fa-search text-white-soft" style="font-size: 3rem;"></i>
+                        <h5 class="text-white mt-3">暂无扫描结果</h5>
+                    {% endif %}
+                </div>
+            {% endif %}
+            
+            <!-- 分页组件 -->
+            {% if results.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if results.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link btn-glass" href="?filter={{ filter_type }}&per_page={{ per_page }}&page={{ results.previous_page_number }}">
+                                    <i class="fas fa-chevron-left"></i> 上一页
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in results.paginator.page_range %}
+                            {% if results.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link btn-primary-glass">{{ num }}</span>
+                                </li>
+                            {% elif num > results.number|add:'-3' and num < results.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link btn-glass" href="?filter={{ filter_type }}&per_page={{ per_page }}&page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if results.has_next %}
+                            <li class="page-item">
+                                <a class="page-link btn-glass" href="?filter={{ filter_type }}&per_page={{ per_page }}&page={{ results.next_page_number }}">
+                                    下一页 <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                    
+                    <div class="text-center mt-3">
+                        <small class="text-white-soft">
+                            共 {{ results.paginator.count }} 条结果，当前第 {{ results.number }} / {{ results.paginator.num_pages }} 页
+                        </small>
+                    </div>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 结果详情模态框 -->
+<div class="modal fade" id="resultDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content glass-container">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-white">
+                    <i class="fas fa-eye me-2"></i>扫描结果详情
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="result-detail-content">
+                    <!-- 详情内容将通过JavaScript填充 -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 实时更新任务进度
+    function updateTaskProgress() {
+        {% if task.status == 'running' %}
+            $.ajax({
+                url: '{% url "task_progress" task.id %}',
+                method: 'GET',
+                success: function(data) {
+                    // 更新进度数字
+                    $('#progress-number').text(data.progress);
+                    $('#total-pages').text(data.total_pages);
+                    $('#completed-pages').text(data.completed_pages);
+                    
+                    // 更新进度条
+                    $('#main-progress-bar').css('width', data.progress + '%');
+                    $('#progress-text').text(data.progress + '%');
+                    
+                    // 如果任务完成，刷新页面
+                    if (data.status === 'completed') {
+                        location.reload();
+                    }
+                },
+                error: function() {
+                    console.log('Failed to update task progress');
+                }
+            });
+        {% endif %}
+    }
+
+    // 每5秒更新一次进度
+    {% if task.status == 'running' %}
+        setInterval(updateTaskProgress, 5000);
+    {% endif %}
+
+    // 筛选结果
+    function filterResults(type) {
+        const rows = document.querySelectorAll('.result-row');
+        
+        rows.forEach(row => {
+            let show = false;
+            
+            switch(type) {
+                case 'all':
+                    show = true;
+                    break;
+                case 'black_links':
+                    show = row.dataset.hasBlackLinks === 'true';
+                    break;
+                case 'sensitive_words':
+                    show = row.dataset.hasSensitiveWords === 'true';
+                    break;
+            }
+            
+            row.style.display = show ? '' : 'none';
+        });
+        
+        // 更新按钮状态
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+
+    // 显示结果详情
+    function showResultDetail(id, url, title, blackLinks, sensitiveWords, triggeredKeywords, riskLevel) {
+        const content = document.getElementById('result-detail-content');
+        
+        // 风险等级颜色映射
+        const riskColors = {
+            'high': 'danger',
+            'medium': 'warning', 
+            'low': 'info',
+            'none': 'success'
+        };
+        
+        const riskColor = riskColors[riskLevel] || 'secondary';
+        
+        content.innerHTML = `
+            <div class="row">
+                <div class="col-12 mb-3">
+                    <h6 class="text-white">页面信息</h6>
+                    <table class="table table-glass">
+                        <tr>
+                            <td class="text-white-soft" style="width: 100px;">页面地址:</td>
+                            <td class="text-white">
+                                <a href="${url}" target="_blank" class="text-white text-decoration-none">
+                                    ${url} <i class="fas fa-external-link-alt ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">页面标题:</td>
+                            <td class="text-white">${title}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-white-soft">风险等级:</td>
+                            <td>
+                                <span class="badge bg-${riskColor}">
+                                    ${riskLevel === 'high' ? '高风险' : 
+                                      riskLevel === 'medium' ? '中风险' : 
+                                      riskLevel === 'low' ? '低风险' : '无风险'}
+                                </span>
+                            </td>
+                        </tr>
+                        ${triggeredKeywords ? `
+                        <tr>
+                            <td class="text-white-soft">触发关键词:</td>
+                            <td class="text-white">
+                                <span class="badge bg-warning text-dark">${triggeredKeywords}</span>
+                            </td>
+                        </tr>
+                        ` : ''}
+                    </table>
+                </div>
+                
+                ${blackLinks ? `
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-white text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>黑链检测结果
+                    </h6>
+                    <div class="alert alert-danger">
+                        <pre class="mb-0" style="white-space: pre-wrap;">${blackLinks}</pre>
+                    </div>
+                </div>
+                ` : `
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-white text-success">
+                        <i class="fas fa-check-circle me-2"></i>黑链检测结果
+                    </h6>
+                    <div class="alert alert-success">
+                        未发现黑链问题
+                    </div>
+                </div>
+                `}
+                
+                ${sensitiveWords ? `
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-white text-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>敏感词检测结果
+                    </h6>
+                    <div class="alert alert-warning">
+                        <pre class="mb-0" style="white-space: pre-wrap;">${sensitiveWords}</pre>
+                    </div>
+                </div>
+                ` : `
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-white text-success">
+                        <i class="fas fa-check-circle me-2"></i>敏感词检测结果
+                    </h6>
+                    <div class="alert alert-success">
+                        未发现敏感词
+                    </div>
+                </div>
+                `}
+            </div>
+        `;
+        
+        const modal = new bootstrap.Modal(document.getElementById('resultDetailModal'));
+        modal.show();
+    }
+
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+        // 添加表格行动画效果
+        $('.result-row').each(function(index) {
+            $(this).css({
+                'opacity': '0',
+                'transform': 'translateX(-20px)'
+            }).delay(index * 20).animate({
+                'opacity': '1'
+            }, 300).css('transform', 'translateX(0px)');
+        });
+
+        // 立即更新一次进度
+        updateTaskProgress();
+    });
+</script>
+{% endblock %}

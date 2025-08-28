@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}报告管理 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-file-pdf me-2"></i>报告管理
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'task_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回任务列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card p-4">
+    {% if reports %}
+        <div class="table-responsive">
+            <table class="table table-glass table-hover">
+                <thead>
+                    <tr>
+                        <th>任务信息</th>
+                        <th>网站名称</th>
+                        <th>扫描时间</th>
+                        <th>报告大小</th>
+                        <th>生成时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                        <tr>
+                            <td class="text-white">
+                                <i class="fas fa-tasks me-2"></i>{{ report.task.task_name|default:"扫描任务" }}
+                                <br>
+                                <small class="text-white-soft">任务ID: {{ report.task.id }}</small>
+                            </td>
+                            <td class="text-white">
+                                <i class="fas fa-globe me-2"></i>{{ report.task.website.name }}
+                                <br>
+                                <small class="text-white-soft">{{ report.task.website.url }}</small>
+                            </td>
+                            <td class="text-white-soft">
+                                <div>开始: {{ report.task.start_time|date:"Y-m-d H:i" }}</div>
+                                {% if report.task.end_time %}
+                                    <div>结束: {{ report.task.end_time|date:"Y-m-d H:i" }}</div>
+                                {% else %}
+                                    <div class="text-warning">进行中</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-white">
+                                {% if report.report_file %}
+                                    {{ report.report_file.size|filesizeformat }}
+                                {% else %}
+                                    <span class="text-warning">文件不存在</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-white-soft">{{ report.created_at|date:"Y-m-d H:i:s" }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'download_report' report.id %}" class="btn btn-primary btn-sm task-control-btn" title="下载报告">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    
+                                    <a href="{% url 'task_detail' report.task.id %}" class="btn btn-glass btn-sm task-control-btn" title="查看任务详情">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    
+                                    {% if report.task.status == 'completed' %}
+                                        <a href="{% url 'generate_report' report.task.id %}" class="btn btn-info btn-sm task-control-btn" title="重新生成报告" onclick="return confirm('确定要重新生成报告吗？')">
+                                            <i class="fas fa-redo"></i>
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <a href="{% url 'delete_report' report.id %}" class="btn btn-outline-danger btn-sm task-control-btn" title="删除报告" onclick="return confirm('确定要删除这个报告吗？')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if reports.has_other_pages %}
+            <nav aria-label="报告列表分页">
+                <ul class="pagination justify-content-center">
+                    {% if reports.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link bg-transparent text-white border-white" href="?page={{ reports.previous_page_number }}">上一页</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in reports.paginator.page_range %}
+                        {% if reports.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link bg-primary text-white border-primary">{{ num }}</span>
+                            </li>
+                        {% elif num > reports.number|add:'-3' and num < reports.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link bg-transparent text-white border-white" href="?page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if reports.has_next %}
+                        <li class="page-item">
+                            <a class="page-link bg-transparent text-white border-white" href="?page={{ reports.next_page_number }}">下一页</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-file-pdf text-white-soft" style="font-size: 5rem;"></i>
+            <h4 class="text-white mt-4 mb-3">暂无扫描报告</h4>
+            <p class="text-white-soft mb-4">完成扫描任务后可以生成报告</p>
+            <a href="{% url 'task_list' %}" class="btn btn-primary-glass btn-lg">
+                <i class="fas fa-tasks me-2"></i>查看扫描任务
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- 批量操作 -->
+<div class="glass-card p-4 mt-4">
+    <h5 class="text-white mb-3">
+        <i class="fas fa-tools me-2"></i>批量操作
+    </h5>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="alert alert-glass">
+                <h6 class="text-white mb-2">
+                    <i class="fas fa-broom me-2"></i>清理操作
+                </h6>
+                <p class="text-white-soft mb-2">删除超过30天的旧报告文件以节省存储空间</p>
+                <button type="button" class="btn btn-warning btn-sm" onclick="cleanOldReports()">
+                    <i class="fas fa-trash-alt me-1"></i>清理旧报告
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="alert alert-glass">
+                <h6 class="text-white mb-2">
+                    <i class="fas fa-sync me-2"></i>批量生成
+                </h6>
+                <p class="text-white-soft mb-2">为所有已完成但无报告的任务生成报告</p>
+                <button type="button" class="btn btn-info btn-sm" onclick="generateMissingReports()">
+                    <i class="fas fa-file-plus me-1"></i>生成缺失报告
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 统计信息 -->
+<div class="row mt-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-primary">{{ total_reports }}</div>
+            <h6 class="text-white mt-2">总报告数</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-file-pdf me-1"></i>已生成的报告
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-success">{{ recent_reports }}</div>
+            <h6 class="text-white mt-2">近7天报告</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-calendar me-1"></i>最近生成的报告
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-info">{{ total_size }}</div>
+            <h6 class="text-white mt-2">存储空间</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-hdd me-1"></i>占用的磁盘空间
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-warning">{{ tasks_without_reports }}</div>
+            <h6 class="text-white mt-2">待生成报告</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-clock me-1"></i>已完成但无报告的任务
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function cleanOldReports() {
+        if (confirm('确定要删除超过30天的旧报告文件吗？此操作不可撤销。')) {
+            $.ajax({
+                url: '{% url "clean_old_reports" %}',
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(data) {
+                    alert(`已清理 ${data.deleted_count} 个旧报告文件`);
+                    location.reload();
+                },
+                error: function() {
+                    alert('清理操作失败，请稍后重试');
+                }
+            });
+        }
+    }
+    
+    function generateMissingReports() {
+        if (confirm('确定要为所有已完成但无报告的任务生成报告吗？')) {
+            $('#generateMissingBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>生成中...');
+            
+            $.ajax({
+                url: '{% url "generate_missing_reports" %}',
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(data) {
+                    alert(`已为 ${data.generated_count} 个任务生成报告`);
+                    location.reload();
+                },
+                error: function() {
+                    alert('批量生成失败，请稍后重试');
+                },
+                complete: function() {
+                    $('#generateMissingBtn').prop('disabled', false).html('<i class="fas fa-file-plus me-1"></i>生成缺失报告');
+                }
+            });
+        }
+    }
+    
+    // 页面加载动画
+    $(document).ready(function() {
+        $('.stat-card').each(function(index) {
+            $(this).css({
+                'opacity': '0',
+                'transform': 'translateY(30px)'
+            }).delay(index * 100).animate({
+                'opacity': '1'
+            }, 600).css('transform', 'translateY(0px)');
+        });
+    });
+</script>
+{% endblock %}

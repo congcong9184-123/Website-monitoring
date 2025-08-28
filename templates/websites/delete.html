@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+
+{% block title %}删除网站 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-trash me-2"></i>删除网站
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'website_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="glass-card p-5">
+            <div class="text-center mb-4">
+                <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+                <h3 class="text-white mt-3">确认删除网站</h3>
+                <p class="text-white-soft">此操作不可恢复，请谨慎操作</p>
+            </div>
+
+            <!-- 网站信息展示 -->
+            <div class="alert alert-glass mb-4">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-globe me-2"></i>将要删除的网站
+                </h5>
+                <table class="table table-glass mb-0">
+                    <tr>
+                        <td class="text-white-soft" style="width: 100px;">网站名称:</td>
+                        <td class="text-white">{{ website.name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">网站地址:</td>
+                        <td>
+                            <a href="{{ website.url }}" target="_blank" class="text-white text-decoration-none">
+                                {{ website.url }}
+                                <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">根域名:</td>
+                        <td class="text-white">{{ website.root_domain }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">爬取模式:</td>
+                        <td>
+                            {% if website.cross_domain %}
+                                <span class="badge bg-warning">跨域爬取</span>
+                            {% else %}
+                                <span class="badge bg-info">同域爬取</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-white-soft">创建时间:</td>
+                        <td class="text-white">{{ website.created_at|date:"Y年m月d日 H:i" }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- 警告信息 -->
+            <div class="alert alert-danger mb-4">
+                <h6 class="text-white mb-2">
+                    <i class="fas fa-exclamation-triangle me-2"></i>删除后果
+                </h6>
+                <ul class="text-white mb-0">
+                    <li>网站配置信息将被永久删除</li>
+                    <li>与该网站相关的所有扫描任务将被删除</li>
+                    <li>所有扫描结果和报告将被删除</li>
+                    <li>此操作无法撤销</li>
+                </ul>
+            </div>
+
+            <!-- 确认操作 -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="glass-card p-3 text-center">
+                        <i class="fas fa-tasks text-white-soft mb-2" style="font-size: 2rem;"></i>
+                        <h6 class="text-white">相关任务</h6>
+                        <p class="text-white-soft mb-0">
+                            {% with task_count=website.scantask_set.count %}
+                                {% if task_count > 0 %}
+                                    {{ task_count }} 个扫描任务
+                                {% else %}
+                                    无相关任务
+                                {% endif %}
+                            {% endwith %}
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="glass-card p-3 text-center">
+                        <i class="fas fa-file-alt text-white-soft mb-2" style="font-size: 2rem;"></i>
+                        <h6 class="text-white">扫描结果</h6>
+                        <p class="text-white-soft mb-0">
+                            {% with result_count=website.scantask_set.all|length %}
+                                {% if result_count > 0 %}
+                                    相关数据将被删除
+                                {% else %}
+                                    无相关数据
+                                {% endif %}
+                            {% endwith %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 确认输入 -->
+            <div class="mb-4">
+                <label for="confirmInput" class="form-label text-white">
+                    <i class="fas fa-keyboard me-2"></i>请输入网站名称 "{{ website.name }}" 确认删除
+                </label>
+                <input type="text" class="form-control form-control-glass" id="confirmInput" 
+                       placeholder="输入网站名称确认删除" required>
+            </div>
+
+            <form method="post" id="deleteForm" style="display: none;">
+                {% csrf_token %}
+            </form>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{% url 'website_list' %}" class="btn btn-glass me-md-2">
+                    <i class="fas fa-times me-1"></i>取消删除
+                </a>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled>
+                    <i class="fas fa-trash me-1"></i>确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+    }
+
+    .btn-danger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        const websiteName = "{{ website.name }}";
+        const confirmInput = $('#confirmInput');
+        const confirmBtn = $('#confirmDeleteBtn');
+        const deleteForm = $('#deleteForm');
+
+        // 监听输入变化
+        confirmInput.on('input', function() {
+            const inputValue = $(this).val().trim();
+            if (inputValue === websiteName) {
+                confirmBtn.prop('disabled', false);
+                confirmBtn.removeClass('btn-secondary').addClass('btn-danger');
+            } else {
+                confirmBtn.prop('disabled', true);
+                confirmBtn.removeClass('btn-danger').addClass('btn-secondary');
+            }
+        });
+
+        // 确认删除按钮点击事件
+        confirmBtn.on('click', function() {
+            if (confirmInput.val().trim() === websiteName) {
+                if (confirm('最后确认：您确定要删除网站 "' + websiteName + '" 吗？\n\n此操作将永久删除该网站及其所有相关数据。')) {
+                    deleteForm.submit();
+                }
+            } else {
+                alert('请正确输入网站名称');
+                confirmInput.focus();
+            }
+        });
+
+        // 回车键提交
+        confirmInput.on('keypress', function(e) {
+            if (e.key === 'Enter' && !confirmBtn.prop('disabled')) {
+                confirmBtn.click();
+            }
+        });
+
+        // 添加页面动画效果
+        $('.glass-card').css({
+            'opacity': '0',
+            'transform': 'scale(0.9)'
+        }).animate({
+            'opacity': '1'
+        }, 600).css('transform', 'scale(1)');
+
+        // 自动聚焦到输入框
+        setTimeout(function() {
+            confirmInput.focus();
+        }, 500);
+    });
+</script>
+{% endblock %}

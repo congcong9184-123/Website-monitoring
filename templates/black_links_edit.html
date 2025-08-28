@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑黑链 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-edit me-2"></i>编辑黑链
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'black_links' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-5">
+            <div class="text-center mb-4">
+                <i class="fas fa-ban text-danger" style="font-size: 3rem;"></i>
+                <h3 class="text-white mt-3">编辑黑链</h3>
+                <p class="text-white-soft">修改黑链地址信息和风险等级</p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label for="{{ form.url.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-link me-2"></i>{{ form.url.label }}
+                    </label>
+                    {{ form.url }}
+                    {% if form.url.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.url.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>
+                        支持域名格式（如：example.com）或完整URL地址（包含http://或https://前缀）
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.description.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-info-circle me-2"></i>{{ form.description.label }}
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.description.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>
+                        可选：为该黑链添加描述信息，便于后续管理
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.risk_level.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-shield-alt me-2"></i>{{ form.risk_level.label }}
+                    </label>
+                    {{ form.risk_level }}
+                    {% if form.risk_level.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.risk_level.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <span class="badge bg-danger me-1">高风险</span>恶意网站、钓鱼网站等 
+                        <span class="badge bg-warning me-1">中风险</span>可疑网站、广告链接等 
+                        <span class="badge bg-success me-1">低风险</span>一般不当链接
+                    </div>
+                </div>
+
+                <!-- 风险等级说明 -->
+                <div class="alert alert-glass mb-4">
+                    <h6 class="text-white mb-2">
+                        <i class="fas fa-lightbulb me-2"></i>风险等级说明
+                    </h6>
+                    <ul class="text-white-soft mb-0">
+                        <li><strong class="text-danger">高风险</strong>：恶意网站、钓鱼网站、木马下载等需要立即处理</li>
+                        <li><strong class="text-warning">中风险</strong>：可疑网站、垃圾广告、不良内容等需要重点关注</li>
+                        <li><strong class="text-success">低风险</strong>：一般不当链接、违规推广等定期检查</li>
+                    </ul>
+                </div>
+
+                <!-- URL预览区域 -->
+                <div class="mb-4">
+                    <div class="glass-card-dark p-3">
+                        <h6 class="text-white mb-2">
+                            <i class="fas fa-eye me-2"></i>URL预览
+                        </h6>
+                        <div id="url-preview" class="text-white-soft font-monospace">
+                            请输入URL地址以查看预览
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{% url 'black_links' %}" class="btn btn-glass me-md-2">
+                        <i class="fas fa-times me-1"></i>取消
+                    </a>
+                    <button type="submit" class="btn btn-primary-glass">
+                        <i class="fas fa-save me-1"></i>保存修改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control, .form-select {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    .form-control::placeholder, .form-select option {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .form-control:focus, .form-select:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+    }
+    
+    .form-select option {
+        background: rgba(31, 38, 135, 0.8);
+        color: white;
+    }
+    
+    .glass-card-dark {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    #url-preview {
+        word-break: break-all;
+        min-height: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 地址验证函数（支持域名和完整URL）
+    function isValidAddress(string) {
+        string = string.trim();
+        
+        // 如果是完整URL，使用URL构造函数验证
+        if (string.startsWith('http://') || string.startsWith('https://')) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        
+        // 如果是域名格式，检查基本格式
+        if (string.includes('.') && string.length >= 3) {
+            // 简单的域名格式验证
+            const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.[a-zA-Z]{2,}$/;
+            const parts = string.split('/');
+            return domainRegex.test(parts[0]) || /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(parts[0]);
+        }
+        
+        return false;
+    }
+
+    $(document).ready(function() {
+        // URL预览功能
+        $('#id_url').on('input', function() {
+            const url = $(this).val().trim();
+            const preview = $('#url-preview');
+            
+            if (url) {
+                preview.html('<i class="fas fa-link me-2"></i>' + url);
+                
+                // 验证地址格式
+                if (isValidAddress(url)) {
+                    preview.removeClass('text-danger').addClass('text-success');
+                } else {
+                    preview.removeClass('text-success').addClass('text-danger');
+                }
+            } else {
+                preview.removeClass('text-success text-danger').html('请输入URL地址以查看预览');
+            }
+        });
+        
+        // 根据风险等级显示不同的提示
+        $('#id_risk_level').on('change', function() {
+            const level = $(this).val();
+            const alertElement = $('.alert-glass');
+            
+            // 移除之前的状态类
+            alertElement.removeClass('alert-danger alert-warning alert-success');
+            
+            // 根据风险等级添加对应的样式
+            switch(level) {
+                case 'high':
+                    alertElement.addClass('alert-danger');
+                    break;
+                case 'medium':
+                    alertElement.addClass('alert-warning');
+                    break;
+                case 'low':
+                    alertElement.addClass('alert-success');
+                    break;
+            }
+        });
+        
+        // 表单提交前验证
+        $('form').on('submit', function(e) {
+            const url = $('#id_url').val().trim();
+            const riskLevel = $('#id_risk_level').val();
+            
+            if (!url) {
+                e.preventDefault();
+                alert('请输入黑链地址');
+                return false;
+            }
+            
+            // 验证地址格式
+            if (!isValidAddress(url)) {
+                e.preventDefault();
+                alert('请输入有效的域名或URL地址');
+                return false;
+            }
+            
+            if (!riskLevel) {
+                e.preventDefault();
+                alert('请选择风险等级');
+                return false;
+            }
+        });
+        
+        // 页面加载时触发URL预览
+        $('#id_url').trigger('input');
+    });
+</script>
+{% endblock %}

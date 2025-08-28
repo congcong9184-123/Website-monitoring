@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}黑链管理 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-ban me-2"></i>黑链管理
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-primary-glass" data-bs-toggle="modal" data-bs-target="#addLinkModal">
+                <i class="fas fa-plus me-1"></i>添加黑链
+            </button>
+            <a href="{% url 'batch_add_black_links' %}" class="btn btn-glass">
+                <i class="fas fa-upload me-1"></i>批量添加
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 添加黑链表单 -->
+    <div class="col-lg-4 mb-4">
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3">
+                <i class="fas fa-plus-circle me-2"></i>快速添加
+            </h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="{{ form.url.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-link me-2"></i>{{ form.url.label }}
+                    </label>
+                    {{ form.url }}
+                    {% if form.url.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.url.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>
+                        支持域名格式（如：example.com）或完整URL地址
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-info-circle me-2"></i>{{ form.description.label }}
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.description.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.risk_level.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-shield-alt me-2"></i>{{ form.risk_level.label }}
+                    </label>
+                    {{ form.risk_level }}
+                    {% if form.risk_level.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.risk_level.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary-glass">
+                        <i class="fas fa-save me-1"></i>添加黑链
+                    </button>
+                </div>
+            </form>
+            
+            <!-- 风险等级说明 -->
+            <div class="alert alert-glass mt-4">
+                <h6 class="text-white mb-2">
+                    <i class="fas fa-lightbulb me-2"></i>风险等级说明
+                </h6>
+                <ul class="text-white-soft mb-0">
+                    <li><strong class="text-danger">高风险</strong>：恶意网站、钓鱼网站等需要立即处理</li>
+                    <li><strong class="text-warning">中风险</strong>：可疑网站、广告链接等需要重点关注</li>
+                    <li><strong class="text-success">低风险</strong>：一般不当链接，定期检查</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 黑链列表 -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="text-white mb-0">
+                    <i class="fas fa-list me-2"></i>黑链列表
+                </h5>
+                
+                <div class="d-flex align-items-center gap-3">
+                    <!-- 风险等级筛选 -->
+                    <div class="btn-group" role="group" aria-label="风险等级筛选">
+                        <a href="?risk=all" class="btn btn-glass btn-sm {% if risk_filter == 'all' %}active{% endif %}">
+                            全部 ({{ total_count }})
+                        </a>
+                        <a href="?risk=high" class="btn btn-glass btn-sm {% if risk_filter == 'high' %}active{% endif %}">
+                            高风险 ({{ high_count }})
+                        </a>
+                        <a href="?risk=medium" class="btn btn-glass btn-sm {% if risk_filter == 'medium' %}active{% endif %}">
+                            中风险 ({{ medium_count }})
+                        </a>
+                        <a href="?risk=low" class="btn btn-glass btn-sm {% if risk_filter == 'low' %}active{% endif %}">
+                            低风险 ({{ low_count }})
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            {% if links %}
+                <div class="table-responsive">
+                    <table class="table table-glass table-hover">
+                        <thead>
+                            <tr>
+                                <th>黑链地址</th>
+                                <th>描述</th>
+                                <th>风险等级</th>
+                                <th>添加时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for link in links %}
+                                <tr>
+                                    <td class="text-white">
+                                        <div style="max-width: 300px; word-break: break-all;">
+                                            <i class="fas fa-link me-2"></i>{{ link.url }}
+                                        </div>
+                                    </td>
+                                    <td class="text-white-soft">
+                                        {{ link.description|default:"未设置" }}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ link.get_risk_color }}">
+                                            {% if link.risk_level == 'high' %}
+                                                <i class="fas fa-exclamation-triangle me-1"></i>高风险
+                                            {% elif link.risk_level == 'medium' %}
+                                                <i class="fas fa-exclamation-circle me-1"></i>中风险
+                                            {% else %}
+                                                <i class="fas fa-info-circle me-1"></i>低风险
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="text-white-soft">{{ link.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'edit_black_link' link.id %}" class="btn btn-primary btn-sm" title="编辑">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form method="post" action="{% url 'delete_black_link' link.id %}" style="display: inline;" onsubmit="return confirmDelete('{{ link.url }}')">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger btn-sm" title="删除">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 分页 -->
+                {% if links.has_other_pages %}
+                    <nav aria-label="黑链列表分页">
+                        <ul class="pagination justify-content-center">
+                            {% if links.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link bg-transparent text-white border-white" href="?page={{ links.previous_page_number }}">上一页</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for num in links.paginator.page_range %}
+                                {% if links.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link bg-primary text-white border-primary">{{ num }}</span>
+                                    </li>
+                                {% elif num > links.number|add:'-3' and num < links.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link bg-transparent text-white border-white" href="?page={{ num }}">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if links.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link bg-transparent text-white border-white" href="?page={{ links.next_page_number }}">下一页</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-ban text-white-soft" style="font-size: 5rem;"></i>
+                    <h4 class="text-white mt-4 mb-3">暂无黑链数据</h4>
+                    <p class="text-white-soft mb-4">开始添加您要监控的黑链地址</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 统计信息 -->
+<div class="row mt-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-primary">{{ total_count }}</div>
+            <h6 class="text-white mt-2">总黑链数</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-ban me-1"></i>监控中的黑链
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-danger">{{ high_count }}</div>
+            <h6 class="text-white mt-2">高风险黑链</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-exclamation-triangle me-1"></i>需要立即处理
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-warning">{{ medium_count }}</div>
+            <h6 class="text-white mt-2">中风险黑链</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-exclamation-circle me-1"></i>需要重点关注
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number text-success">{{ low_count }}</div>
+            <h6 class="text-white mt-2">低风险黑链</h6>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-info-circle me-1"></i>定期检查
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function confirmDelete(url) {
+        return confirm('确定要删除黑链 "' + url + '" 吗？');
+    }
+    
+    // 页面加载动画
+    $(document).ready(function() {
+        $('.stat-card').each(function(index) {
+            $(this).css({
+                'opacity': '0',
+                'transform': 'translateY(30px)'
+            }).delay(index * 100).animate({
+                'opacity': '1'
+            }, 600).css('transform', 'translateY(0px)');
+        });
+    });
+</script>
+{% endblock %}

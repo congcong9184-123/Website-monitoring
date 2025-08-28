@@ -1,0 +1,448 @@
+{% extends 'base.html' %}
+
+{% block title %}敏感词管理 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-exclamation-triangle me-2"></i>敏感词管理
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-primary-glass" data-bs-toggle="modal" data-bs-target="#addWordModal">
+                <i class="fas fa-plus me-1"></i>添加敏感词
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 添加敏感词表单 -->
+    <div class="col-lg-4 mb-4">
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3">
+                <i class="fas fa-plus-circle me-2"></i>快速添加
+            </h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="{{ form.word.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-tag me-2"></i>{{ form.word.label }}
+                    </label>
+                    {{ form.word }}
+                    {% if form.word.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.word.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.risk_level.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-shield-alt me-2"></i>{{ form.risk_level.label }}
+                    </label>
+                    {{ form.risk_level }}
+                    {% if form.risk_level.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.risk_level.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary-glass">
+                        <i class="fas fa-save me-1"></i>添加敏感词
+                    </button>
+                </div>
+            </form>
+            
+            <!-- 批量添加按钮 -->
+            <div class="mt-3">
+                <button type="button" class="btn btn-glass w-100" data-bs-toggle="modal" data-bs-target="#batchAddModal">
+                    <i class="fas fa-upload me-1"></i>批量添加敏感词
+                </button>
+            </div>
+            
+            <!-- 预设敏感词快速添加 -->
+            <div class="mt-4">
+                <h6 class="text-white mb-3">常用敏感词</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button type="button" class="btn btn-glass btn-sm w-100" onclick="addPresetWords('political')">
+                            <i class="fas fa-flag me-1"></i>政治类
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-glass btn-sm w-100" onclick="addPresetWords('gambling')">
+                            <i class="fas fa-dice me-1"></i>赌博类
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-glass btn-sm w-100" onclick="addPresetWords('violence')">
+                            <i class="fas fa-exclamation-triangle me-1"></i>暴力类
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-glass btn-sm w-100" onclick="addPresetWords('drugs')">
+                            <i class="fas fa-pills me-1"></i>毒品类
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 敏感词列表 -->
+    <div class="col-lg-8 mb-4">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-white mb-0">
+                    <i class="fas fa-list me-2"></i>敏感词列表
+                    <span class="badge badge-glass ms-2">{{ total_count }}个</span>
+                </h5>
+                <div class="d-flex align-items-center gap-3">
+                    <!-- 筛选按钮 -->
+                    <div class="btn-group" role="group">
+                        <a href="?risk=all" class="btn btn-glass btn-sm {% if risk_filter == 'all' %}active{% endif %}">
+                            全部 ({{ total_count }})
+                        </a>
+                        <a href="?risk=high" class="btn btn-glass btn-sm {% if risk_filter == 'high' %}active{% endif %}">
+                            高风险 ({{ high_count }})
+                        </a>
+                        <a href="?risk=medium" class="btn btn-glass btn-sm {% if risk_filter == 'medium' %}active{% endif %}">
+                            中风险 ({{ medium_count }})
+                        </a>
+                        <a href="?risk=low" class="btn btn-glass btn-sm {% if risk_filter == 'low' %}active{% endif %}">
+                            低风险 ({{ low_count }})
+                        </a>
+                    </div>
+                    
+                    <div class="input-group" style="width: 300px;">
+                        <input type="text" class="form-control form-control-glass" placeholder="搜索敏感词..." id="searchInput">
+                        <button class="btn btn-glass" type="button" onclick="searchWords()">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {% if words %}
+                <div class="table-responsive">
+                    <table class="table table-glass table-hover">
+                        <thead>
+                            <tr>
+                                <th>敏感词</th>
+                                <th>风险等级</th>
+                                <th>添加时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wordsTableBody">
+                            {% for word in words %}
+                                <tr data-word="{{ word.word }}" data-risk="{{ word.risk_level }}">
+                                    <td class="text-white">
+                                        <i class="fas fa-tag me-2"></i>
+                                        <span class="word-text">{{ word.word }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ word.get_risk_color }}">
+                                            {% if word.risk_level == 'high' %}
+                                                <i class="fas fa-exclamation-triangle me-1"></i>高风险
+                                            {% elif word.risk_level == 'medium' %}
+                                                <i class="fas fa-exclamation-circle me-1"></i>中风险
+                                            {% else %}
+                                                <i class="fas fa-info-circle me-1"></i>低风险
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="text-white-soft">{{ word.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'edit_sensitive_word' word.id %}" class="btn btn-primary btn-sm" title="编辑">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form method="post" action="{% url 'delete_sensitive_word' word.id %}" style="display: inline;" onsubmit="return confirmDelete('{{ word.word }}')">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger btn-sm" title="删除">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页 -->
+                {% if words.has_other_pages %}
+                    <nav aria-label="敏感词列表分页">
+                        <ul class="pagination justify-content-center">
+                            {% if words.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link bg-transparent text-white border-white" href="?page={{ words.previous_page_number }}">上一页</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for num in words.paginator.page_range %}
+                                {% if words.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link bg-primary text-white border-primary">{{ num }}</span>
+                                    </li>
+                                {% elif num > words.number|add:'-3' and num < words.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link bg-transparent text-white border-white" href="?page={{ num }}">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if words.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link bg-transparent text-white border-white" href="?page={{ words.next_page_number }}">下一页</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-exclamation-triangle text-white-soft" style="font-size: 5rem;"></i>
+                    <h4 class="text-white mt-4 mb-3">暂无敏感词</h4>
+                    <p class="text-white-soft mb-4">开始添加敏感词来检测网站内容</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 批量添加模态框 -->
+<div class="modal fade" id="batchAddModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content glass-container">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-white">
+                    <i class="fas fa-upload me-2"></i>批量添加敏感词
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="batchAddForm">
+                    <div class="mb-3">
+                        <label for="batchWords" class="form-label text-white">
+                            <i class="fas fa-list me-2"></i>敏感词列表
+                        </label>
+                        <textarea class="form-control form-control-glass" id="batchWords" rows="10" 
+                                  placeholder="请输入敏感词，每行一个&#10;例如：&#10;赌博&#10;暴力&#10;毒品"></textarea>
+                        <div class="form-text text-white-soft">
+                            <i class="fas fa-info-circle me-1"></i>每行输入一个敏感词，系统会自动去重
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-glass" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary-glass" onclick="batchAddWords()">
+                    <i class="fas fa-save me-1"></i>批量添加
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+    }
+
+    .modal-content {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .word-text {
+        padding: 2px 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 预设敏感词数据
+    const presetWords = {
+        political: ['政治敏感词', '反动言论', '分裂主义', '极端思想'],
+        gambling: ['赌博', '赌场', '博彩', '彩票', '赌钱', '赌博网站'],
+        violence: ['暴力', '恐怖主义', '血腥', '杀害', '暴力倾向'],
+        drugs: ['毒品', '大麻', '海洛因', '吸毒', '贩毒', '毒品交易']
+    };
+
+    // 添加预设敏感词
+    function addPresetWords(category) {
+        const words = presetWords[category];
+        if (!words) return;
+        
+        const textarea = document.getElementById('batchWords');
+        const currentValue = textarea.value.trim();
+        const newWords = words.join('\n');
+        
+        if (currentValue) {
+            textarea.value = currentValue + '\n' + newWords;
+        } else {
+            textarea.value = newWords;
+        }
+        
+        // 显示批量添加模态框
+        const modal = new bootstrap.Modal(document.getElementById('batchAddModal'));
+        modal.show();
+    }
+
+    // 批量添加敏感词
+    function batchAddWords() {
+        const words = document.getElementById('batchWords').value.trim();
+        if (!words) {
+            alert('请输入敏感词');
+            return;
+        }
+
+        // 这里应该发送AJAX请求到后端处理批量添加
+        // 为了简化，暂时使用表单逐个添加
+        const wordList = words.split('\n').filter(word => word.trim());
+        let addedCount = 0;
+        
+        function addNextWord() {
+            if (addedCount >= wordList.length) {
+                alert(`成功添加 ${addedCount} 个敏感词`);
+                location.reload();
+                return;
+            }
+            
+            const word = wordList[addedCount].trim();
+            if (!word) {
+                addedCount++;
+                addNextWord();
+                return;
+            }
+            
+            // 创建表单提交
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.style.display = 'none';
+            
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = csrfToken;
+            
+            const wordInput = document.createElement('input');
+            wordInput.type = 'hidden';
+            wordInput.name = 'word';
+            wordInput.value = word;
+            
+            form.appendChild(csrfInput);
+            form.appendChild(wordInput);
+            document.body.appendChild(form);
+            
+            // 使用fetch提交
+            const formData = new FormData(form);
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData
+            }).then(() => {
+                addedCount++;
+                setTimeout(addNextWord, 100); // 延迟100ms避免请求过于频繁
+            }).catch(() => {
+                addedCount++;
+                setTimeout(addNextWord, 100);
+            });
+            
+            document.body.removeChild(form);
+        }
+        
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('batchAddModal'));
+        modal.hide();
+        
+        addNextWord();
+    }
+
+    // 搜索敏感词
+    function searchWords() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('#wordsTableBody tr');
+        
+        rows.forEach(row => {
+            const wordText = row.querySelector('.word-text').textContent.toLowerCase();
+            if (wordText.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    // 回车搜索
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchWords();
+        }
+    });
+
+    // 确认删除
+    function confirmDelete(word) {
+        return confirm(`确定要删除敏感词"${word}"吗？`);
+    }
+
+    // 页面加载完成后的初始化
+    $(document).ready(function() {
+        // 添加表格行动画效果
+        $('#wordsTableBody tr').each(function(index) {
+            $(this).css({
+                'opacity': '0',
+                'transform': 'translateX(-20px)'
+            }).delay(index * 30).animate({
+                'opacity': '1'
+            }, 300).css('transform', 'translateX(0px)');
+        });
+
+        // 表格行悬停效果
+        $('#wordsTableBody tr').hover(
+            function() {
+                $(this).css('background-color', 'rgba(255, 255, 255, 0.1)');
+            },
+            function() {
+                $(this).css('background-color', 'transparent');
+            }
+        );
+
+        // 自动聚焦到搜索框
+        $('#searchInput').focus();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑网站 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-edit me-2"></i>编辑网站
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'website_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-5">
+            <div class="text-center mb-4">
+                <i class="fas fa-edit text-white" style="font-size: 3rem;"></i>
+                <h3 class="text-white mt-3">编辑网站信息</h3>
+                <p class="text-white-soft">修改网站监测配置</p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label for="{{ form.name.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-tag me-2"></i>{{ form.name.label }}
+                    </label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.name.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.url.id_for_label }}" class="form-label text-white">
+                        <i class="fas fa-link me-2"></i>{{ form.url.label }}
+                    </label>
+                    {{ form.url }}
+                    {% if form.url.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.url.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-white-soft">
+                        <i class="fas fa-info-circle me-1"></i>请输入完整的网站地址，如：https://example.com
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="form-check">
+                        {{ form.cross_domain }}
+                        <label class="form-check-label text-white" for="{{ form.cross_domain.id_for_label }}">
+                            {{ form.cross_domain.label }}
+                        </label>
+                    </div>
+                    {% if form.cross_domain.help_text %}
+                        <div class="form-text text-white-soft">
+                            <i class="fas fa-question-circle me-1"></i>{{ form.cross_domain.help_text }}
+                        </div>
+                    {% endif %}
+                    {% if form.cross_domain.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.cross_domain.errors %}
+                                <small><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 网站信息显示 -->
+                <div class="alert alert-glass mb-4">
+                    <h6 class="text-white mb-2">
+                        <i class="fas fa-info-circle me-2"></i>当前网站信息
+                    </h6>
+                    <ul class="text-white-soft mb-0">
+                        <li>根域名: {{ website.root_domain }}</li>
+                        <li>创建时间: {{ website.created_at|date:"Y年m月d日 H:i" }}</li>
+                        <li>当前配置: {% if website.cross_domain %}跨域爬取{% else %}同域爬取{% endif %}</li>
+                    </ul>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{% url 'website_list' %}" class="btn btn-glass me-md-2">
+                        <i class="fas fa-times me-1"></i>取消
+                    </a>
+                    <button type="submit" class="btn btn-primary-glass">
+                        <i class="fas fa-save me-1"></i>保存修改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+    
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        color: white;
+    }
+    
+    .form-check-input {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .form-check-input:checked {
+        background-color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .form-check-input:focus {
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // 实时验证URL格式
+        $('#id_url').on('input', function() {
+            const url = $(this).val();
+            const urlPattern = /^https?:\/\/.+/;
+            
+            if (url && !urlPattern.test(url)) {
+                $(this).removeClass('is-valid').addClass('is-invalid');
+            } else if (url) {
+                $(this).removeClass('is-invalid').addClass('is-valid');
+            } else {
+                $(this).removeClass('is-valid is-invalid');
+            }
+        });
+
+        // 表单提交前验证
+        $('form').on('submit', function(e) {
+            const url = $('#id_url').val();
+            const name = $('#id_name').val();
+            
+            if (!url || !name) {
+                e.preventDefault();
+                alert('请填写完整的网站信息');
+                return false;
+            }
+            
+            const urlPattern = /^https?:\/\/.+/;
+            if (!urlPattern.test(url)) {
+                e.preventDefault();
+                alert('请输入正确的网站地址格式');
+                return false;
+            }
+        });
+
+        // 添加表单动画效果
+        $('.glass-card').css({
+            'opacity': '0',
+            'transform': 'translateY(30px)'
+        }).animate({
+            'opacity': '1'
+        }, 600).css('transform', 'translateY(0px)');
+    });
+</script>
+{% endblock %}

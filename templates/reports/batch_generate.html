@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}批量生成报告 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-file-plus me-2"></i>批量生成报告
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'report_list' %}" class="btn btn-glass">
+                <i class="fas fa-arrow-left me-1"></i>返回报告列表
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if available_tasks %}
+    <form method="post" id="batchGenerateForm">
+        {% csrf_token %}
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3">选择要生成报告的任务</h5>
+            
+            <div class="table-responsive">
+                <table class="table table-glass table-hover">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAll"></th>
+                            <th>任务信息</th>
+                            <th>网站名称</th>
+                            <th>扫描时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in available_tasks %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="task_ids" value="{{ task.id }}">
+                                </td>
+                                <td class="text-white">{{ task.task_name|default:"扫描任务" }}</td>
+                                <td class="text-white">{{ task.website.name }}</td>
+                                <td class="text-white-soft">{{ task.end_time|date:"Y-m-d H:i" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <button type="submit" class="btn btn-primary-glass">
+                <i class="fas fa-file-plus me-1"></i>生成报告
+            </button>
+        </div>
+    </form>
+{% else %}
+    <div class="glass-card p-5 text-center">
+        <h4 class="text-white">所有任务都已有报告</h4>
+        <a href="{% url 'report_list' %}" class="btn btn-primary-glass mt-3">查看报告</a>
+    </div>
+{% endif %}
+{% endblock %}

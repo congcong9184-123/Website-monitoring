@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}仪表板 - 网站监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3">
+    <h1 class="h2 text-white">
+        <i class="fas fa-tachometer-alt me-2"></i>仪表板
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'website_add' %}" class="btn btn-primary-glass">
+                <i class="fas fa-plus me-1"></i>添加网站
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_websites }}</div>
+            <h5 class="text-white mt-2">网站总数</h5>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-globe me-1"></i>已添加的网站
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_tasks }}</div>
+            <h5 class="text-white mt-2">扫描任务</h5>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-tasks me-1"></i>总任务数
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number" id="running-tasks-count">{{ running_tasks }}</div>
+            <h5 class="text-white mt-2">进行中</h5>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-spinner me-1"></i>正在执行
+            </p>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-number">{{ completed_tasks }}</div>
+            <h5 class="text-white mt-2">已完成</h5>
+            <p class="text-white-soft mb-0">
+                <i class="fas fa-check-circle me-1"></i>完成任务
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 网站列表 -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-white mb-0">
+                    <i class="fas fa-globe me-2"></i>最近添加的网站
+                </h5>
+                <a href="{% url 'website_list' %}" class="btn btn-glass btn-sm">
+                    查看全部
+                </a>
+            </div>
+            
+            {% if websites %}
+                <div class="list-group list-group-flush">
+                    {% for website in websites %}
+                        <div class="list-group-item bg-transparent border-0 text-white px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 text-white">{{ website.name }}</h6>
+                                    <small class="text-white-soft">{{ website.url }}</small>
+                                </div>
+                                <div>
+                                    {% if task.status == 'running' %}
+                                        <a href="{% url 'pause_task' task.id %}" class="btn btn-warning btn-sm me-1" title="暂停">
+                                            <i class="fas fa-pause"></i>
+                                        </a>
+                                    {% elif task.status == 'paused' %}
+                                        <a href="{% url 'resume_task' task.id %}" class="btn btn-success btn-sm me-1" title="继续">
+                                            <i class="fas fa-play"></i>
+                                        </a>
+                                    {% elif task.status == 'completed' %}
+                                        <a href="{% url 'restart_task' task.id %}" class="btn btn-info btn-sm me-1" title="重新开始">
+                                            <i class="fas fa-redo"></i>
+                                        </a>
+                                    {% endif %}
+                                    <span class="badge badge-glass">
+                                        {% if task.status == 'completed' %}已完成
+                                        {% elif task.status == 'running' %}进行中
+                                        {% elif task.status == 'paused' %}已暂停
+                                        {% elif task.status == 'stopped' %}已停止
+                                        {% elif task.status == 'cancelled' %}已取消
+                                        {% elif task.status == 'error' %}错误
+                                        {% elif task.status == 'pending' %}等待中
+                                        {% else %}{{ task.status }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-globe text-white-soft" style="font-size: 3rem;"></i>
+                    <p class="text-white-soft mt-3 mb-3">暂无网站数据</p>
+                    <a href="{% url 'website_add' %}" class="btn btn-primary-glass">
+                        <i class="fas fa-plus me-1"></i>添加第一个网站
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 最近任务 -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-white mb-0">
+                    <i class="fas fa-tasks me-2"></i>最近的扫描任务
+                </h5>
+                <a href="{% url 'task_list' %}" class="btn btn-glass btn-sm">
+                    查看全部
+                </a>
+            </div>
+            
+            {% if recent_tasks %}
+                <div class="list-group list-group-flush">
+                    {% for task in recent_tasks %}
+                        <div class="list-group-item bg-transparent border-0 text-white px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 text-white">{{ task.website.name }}</h6>
+                                    <small class="text-white-soft">{{ task.start_time|date:"Y-m-d H:i" }}</small>
+                                    
+                                    {% if task.status == 'running' %}
+                                        <div class="progress progress-glass mt-2" style="height: 5px;">
+                                            <div class="progress-bar progress-bar-glass" style="width: {{ task.progress }}%"></div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    {% if task.status == 'completed' %}
+                                        <span class="badge bg-success">已完成</span>
+                                    {% elif task.status == 'running' %}
+                                        <span class="badge bg-primary">进行中</span>
+                                    {% elif task.status == 'error' %}
+                                        <span class="badge bg-danger">错误</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">等待中</span>
+                                    {% endif %}
+                                    <br>
+                                    <small class="text-white-soft">{{ task.completed_pages }}/{{ task.total_pages }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-tasks text-white-soft" style="font-size: 3rem;"></i>
+                    <p class="text-white-soft mt-3">暂无扫描任务</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 快速操作 -->
+<div class="row">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3">
+                <i class="fas fa-bolt me-2"></i>快速操作
+            </h5>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'website_add' %}" class="btn btn-glass w-100 p-3">
+                        <i class="fas fa-plus d-block mb-2" style="font-size: 2rem;"></i>
+                        <span>添加网站</span>
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'sensitive_words' %}" class="btn btn-glass w-100 p-3">
+                        <i class="fas fa-exclamation-triangle d-block mb-2" style="font-size: 2rem;"></i>
+                        <span>管理敏感词</span>
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'task_list' %}" class="btn btn-glass w-100 p-3">
+                        <i class="fas fa-list d-block mb-2" style="font-size: 2rem;"></i>
+                        <span>查看任务</span>
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'website_list' %}" class="btn btn-glass w-100 p-3">
+                        <i class="fas fa-cog d-block mb-2" style="font-size: 2rem;"></i>
+                        <span>网站设置</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 实时更新仪表盘统计数据
+    function updateDashboardStats() {
+        $.ajax({
+            url: '{% url "dashboard_stats" %}',
+            method: 'GET',
+            success: function(data) {
+                $('#running-tasks-count').text(data.running_tasks);
+                // 更新其他统计数据
+                $('.stat-card:eq(0) .stat-number').text(data.total_websites);
+                $('.stat-card:eq(1) .stat-number').text(data.total_tasks);
+                $('.stat-card:eq(3) .stat-number').text(data.completed_tasks);
+            },
+            error: function() {
+                console.log('统计数据更新失败');
+            }
+        });
+    }
+
+    // 定时刷新任务状态
+    function refreshTaskStatus() {
+        updateDashboardStats();
+    }
+
+    // 每10秒刷新一次状态
+    setInterval(refreshTaskStatus, 10000);
+    
+    // 页面加载完成后立即更新一次
+    $(document).ready(function() {
+        updateDashboardStats();
+        
+        // 添加卡片动画效果
+        $('.stat-card, .glass-card').each(function(index) {
+            $(this).css({
+                'opacity': '0',
+                'transform': 'translateY(30px)'
+            }).delay(index * 100).animate({
+                'opacity': '1'
+            }, 600).css('transform', 'translateY(0px)');
+        });
+    });
+</script>
+{% endblock %}
